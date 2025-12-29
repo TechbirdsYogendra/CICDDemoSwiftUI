@@ -27,6 +27,7 @@
 		058FC7C72F02A350007F83B6 /* CICDDemoSwiftUI.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = CICDDemoSwiftUI.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		058FC7D42F02A352007F83B6 /* CICDDemoSwiftUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CICDDemoSwiftUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		058FC7DE2F02A352007F83B6 /* CICDDemoSwiftUIUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = CICDDemoSwiftUIUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		058FC7F52F02A9B2007F83B6 /* cd.yml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = cd.yml; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
@@ -75,6 +76,7 @@
 		058FC7BE2F02A350007F83B6 = {
 			isa = PBXGroup;
 			children = (
+				058FC7F22F02A945007F83B6 /* .github */,
 				058FC7C92F02A350007F83B6 /* CICDDemoSwiftUI */,
 				058FC7D72F02A352007F83B6 /* CICDDemoSwiftUITests */,
 				058FC7E12F02A352007F83B6 /* CICDDemoSwiftUIUITests */,
@@ -90,6 +92,22 @@
 				058FC7DE2F02A352007F83B6 /* CICDDemoSwiftUIUITests.xctest */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		058FC7F22F02A945007F83B6 /* .github */ = {
+			isa = PBXGroup;
+			children = (
+				058FC7F32F02A967007F83B6 /* workflows */,
+			);
+			path = .github;
+			sourceTree = "<group>";
+		};
+		058FC7F32F02A967007F83B6 /* workflows */ = {
+			isa = PBXGroup;
+			children = (
+				058FC7F52F02A9B2007F83B6 /* cd.yml */,
+			);
+			path = workflows;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */

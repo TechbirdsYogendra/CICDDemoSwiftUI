@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        run: sudo xcode-select -s "/Applications/Xcode.app"
+
+      - name: Cache SPM
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.swiftpm
+            ~/Library/Developer/Xcode/DerivedData
+          key: spm-${{ runner.os }}-${{ hashFiles('**/Package.resolved') }}
+          restore-keys: |
+            spm-${{ runner.os }}-
+
+      # If you use CocoaPods, uncomment the two steps below and switch xcodebuild to use -workspace
+      # - name: Install CocoaPods
+      #   run: |
+      #     sudo gem install cocoapods --no-document
+      # - name: Pod install
+      #   run: pod install --repo-update
+
+      # If you want SwiftLint, uncomment below (Homebrew is preinstalled on macOS runners)
+      # - name: SwiftLint
+      #   run: |
+      #     brew install swiftlint || true
+      #     swiftlint
+
+      - name: Build & Test (iOS Simulator)
+        shell: bash
+        run: |
+          set -eo pipefail
+          # Change these to match your project
+          SCHEME="CICDDemoSwiftUI"
+          PROJECT="CICDDemoSwiftUI.xcodeproj"   # or set WORKSPACE="CICDDemoSwiftUI.xcworkspace" and swap flags below
+          DESTINATION="platform=iOS Simulator,name=iPhone 16"
+
+          if [ -n "${WORKSPACE:-}" ]; then
+            xcodebuild \
+              -scheme "$SCHEME" \
+              -workspace "$WORKSPACE" \
+              -destination "$DESTINATION" \
+              -enableCodeCoverage YES \
+              test | xcpretty --utf --color
+          else
+            xcodebuild \
+              -scheme "$SCHEME" \
+              -project "$PROJECT" \
+              -destination "$DESTINATION" \
+              -enableCodeCoverage YES \
+              test | xcpretty --utf --color
+          fi
+
+      - name: Save .xcresult
+        if: always()
+        run: |
+          mkdir -p artifacts
+          RESULT=$(find ~/Library/Developer/Xcode/DerivedData -name "*.xcresult" -print0 | xargs -0 ls -t | head -n1)
+          if [ -n "$RESULT" ]; then
+            cp -R "$RESULT" artifacts/Tests.xcresult
+          fi
+
+      - name: Upload artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-results
+          path: artifacts
+
+# Notes:
+# - Ensure your scheme is shared (Xcode > Product > Scheme > Manage Schemes… > check "Shared").
+# - For macOS apps, change DESTINATION to: platform=macOS,arch=x86_64 and keep simulator flags off.
+# - For workspaces, set WORKSPACE and remove PROJECT, and ensure CocoaPods steps are enabled if you use Pods.
+
