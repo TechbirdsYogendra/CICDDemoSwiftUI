@@ -37,7 +37,7 @@ jobs:
         
       # Step 2: Cache Swift Package Manager dependencies
       - name: Cache SPM Dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v5
         with:
           path: |
             ~/Library/Caches/org.swift.swiftpm
@@ -118,7 +118,7 @@ jobs:
       # Step 8: Upload Test Results
       - name: Upload Test Results
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: iOS-Test-Results
           path: |
