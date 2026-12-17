@@ -33,19 +33,33 @@ jobs:
       # Step 1: Checkout source code
       - name: Checkout Repository
         uses: actions/checkout@v6
+        
+        
+        # Step 2: Cache Swift Package Manager dependencies
+      - name: Cache SPM Dependencies
+          uses: actions/cache@v4
+              with:
+          path: |
+            ~/Library/Caches/org.swift.swiftpm
+            ~/Library/org.swift.swiftpm
+            ${{ runner.temp }}/DerivedData/SourcePackages
+          key: ${{ runner.os }}-spm-${{ hashFiles('**/Package.resolved') }}
+          restore-keys: |
+            ${{ runner.os }}-spm-
 
-      # Step 2: Configure build directory
+
+      # Step 3: Configure build directory
       - name: Configure Build Directory
         run: |
           echo "DERIVED_DATA_PATH=$RUNNER_TEMP/DerivedData" >> $GITHUB_ENV
 
-      # Step 3: Check Xcode version
+      # Step 4: Check Xcode version
       - name: Check Xcode Version
         run: |
           xcodebuild -version
           xcodebuild -showsdks
 
-      # Step 4: Resolve Swift Package Manager dependencies
+      # Step 5: Resolve Swift Package Manager dependencies
       - name: Resolve SPM Dependencies
         run: |
           xcodebuild -resolvePackageDependencies \
@@ -53,7 +67,7 @@ jobs:
             -scheme "$SCHEME" \
             -derivedDataPath "$DERIVED_DATA_PATH"
 
-      # Step 5: Build iOS application
+      # Step 6: Build iOS application
       - name: Build iOS Application
         run: |
           xcodebuild build \
@@ -63,7 +77,7 @@ jobs:
             -derivedDataPath "$DERIVED_DATA_PATH" \
             CODE_SIGNING_ALLOWED=NO
 
-      # Step 6: Run unit tests
+      # Step 7: Run unit tests
       - name: Run Unit Tests
         run: |
           xcodebuild test \
@@ -76,7 +90,7 @@ jobs:
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
-      # Step 7: Upload test results
+      # Step 8: Upload test results
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
