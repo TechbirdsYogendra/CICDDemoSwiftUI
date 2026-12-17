@@ -27,18 +27,25 @@ jobs:
     env:
       PROJECT_PATH: CICDDemoSwiftUI.xcodeproj
       SCHEME: CICDDemoSwiftUI
-      DERIVED_DATA_PATH: ${{ runner.temp }}/DerivedData
 
     steps:
 
+      # Step 1: Checkout source code
       - name: Checkout Repository
         uses: actions/checkout@v6
 
+      # Step 2: Configure build directory
+      - name: Configure Build Directory
+        run: |
+          echo "DERIVED_DATA_PATH=$RUNNER_TEMP/DerivedData" >> $GITHUB_ENV
+
+      # Step 3: Check Xcode version
       - name: Check Xcode Version
         run: |
           xcodebuild -version
           xcodebuild -showsdks
 
+      # Step 4: Resolve Swift Package Manager dependencies
       - name: Resolve SPM Dependencies
         run: |
           xcodebuild -resolvePackageDependencies \
@@ -46,6 +53,7 @@ jobs:
             -scheme "$SCHEME" \
             -derivedDataPath "$DERIVED_DATA_PATH"
 
+      # Step 5: Build iOS application
       - name: Build iOS Application
         run: |
           xcodebuild build \
@@ -55,6 +63,7 @@ jobs:
             -derivedDataPath "$DERIVED_DATA_PATH" \
             CODE_SIGNING_ALLOWED=NO
 
+      # Step 6: Run unit tests
       - name: Run Unit Tests
         run: |
           xcodebuild test \
@@ -67,6 +76,7 @@ jobs:
             -parallel-testing-enabled NO \
             CODE_SIGNING_ALLOWED=NO
 
+      # Step 7: Upload test results
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
@@ -75,6 +85,7 @@ jobs:
           path: ${{ runner.temp }}/TestResults.xcresult
           if-no-files-found: ignore
           retention-days: 7
+
 
 # Notes:
 # - Ensure your scheme is shared (Xcode > Product > Scheme > Manage Schemes… > check "Shared").
