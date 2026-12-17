@@ -46,7 +46,16 @@ jobs:
           key: ${{ runner.os }}-spm-${{ hashFiles('**/Package.resolved') }}
           restore-keys: |
             ${{ runner.os }}-spm-
-
+            
+      # Install SwiftLint
+      - name: Install SwiftLint
+        run: |
+          brew install swiftlint
+      
+      # Run SwiftLint
+      - name: Run SwiftLint
+        run: |
+          swiftlint lint
 
       # Step 3: Configure build directory
       - name: Configure Build Directory
