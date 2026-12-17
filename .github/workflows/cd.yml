@@ -35,10 +35,10 @@ jobs:
         uses: actions/checkout@v6
         
         
-        # Step 2: Cache Swift Package Manager dependencies
+      # Step 2: Cache Swift Package Manager dependencies
       - name: Cache SPM Dependencies
-          uses: actions/cache@v4
-              with:
+        uses: actions/cache@v4
+        with:
           path: |
             ~/Library/Caches/org.swift.swiftpm
             ~/Library/org.swift.swiftpm
