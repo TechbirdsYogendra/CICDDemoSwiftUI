@@ -86,7 +86,8 @@ jobs:
             -derivedDataPath "$DERIVED_DATA_PATH" \
             CODE_SIGNING_ALLOWED=NO
 
-      # Step 7: Run unit tests
+
+      # Step 6: Run Unit Tests with Code Coverage
       - name: Run Unit Tests
         run: |
           xcodebuild test \
@@ -94,18 +95,35 @@ jobs:
             -scheme "$SCHEME" \
             -destination 'platform=iOS Simulator,name=iPhone 17' \
             -derivedDataPath "$DERIVED_DATA_PATH" \
-            -resultBundlePath "$RUNNER_TEMP/TestResults.xcresult" \
+            -resultBundlePath "$RUNNER_TEMP/UnitTestResults.xcresult" \
             -only-testing:CICDDemoSwiftUITests \
             -parallel-testing-enabled NO \
+            -enableCodeCoverage YES \
             CODE_SIGNING_ALLOWED=NO
 
-      # Step 8: Upload test results
+      # Step 7: Run UI Automation Tests
+      - name: Run UI Tests
+        run: |
+          xcodebuild test \
+            -project "$PROJECT_PATH" \
+            -scheme "$SCHEME" \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$DERIVED_DATA_PATH" \
+            -resultBundlePath "$RUNNER_TEMP/UITestResults.xcresult" \
+            -only-testing:CICDDemoSwiftUIUITests \
+            -parallel-testing-enabled NO \
+            -enableCodeCoverage YES \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Step 8: Upload Test Results
       - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: iOS-Test-Results
-          path: ${{ runner.temp }}/TestResults.xcresult
+          path: |
+            ${{ runner.temp }}/UnitTestResults.xcresult
+            ${{ runner.temp }}/UITestResults.xcresult
           if-no-files-found: ignore
           retention-days: 7
 
