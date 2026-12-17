@@ -1,88 +1,93 @@
-name: CI
+name: iOS CI Pipeline
 
 on:
   push:
-    branches: [ main ]
+    branches:
+      - main
+
   pull_request:
-    branches: [ main ]
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-and-test:
-    runs-on: macos-15
+    name: Build and Test iOS
+    runs-on: macos-26
+    timeout-minutes: 40
+
+    env:
+      PROJECT_PATH: CICDDemoSwiftUI.xcodeproj
+      SCHEME: CICDDemoSwiftUI
 
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
 
-      - name: Select Xcode
-        run: sudo xcode-select -s "/Applications/Xcode.app"
+      # Step 1: Checkout source code
+      - name: Checkout Repository
+        uses: actions/checkout@v6
 
-      - name: Cache SPM
-        uses: actions/cache@v4
-        with:
-          path: |
-            ~/.swiftpm
-            ~/Library/Developer/Xcode/DerivedData
-          key: spm-${{ runner.os }}-${{ hashFiles('**/Package.resolved') }}
-          restore-keys: |
-            spm-${{ runner.os }}-
-
-      # If you use CocoaPods, uncomment the two steps below and switch xcodebuild to use -workspace
-      # - name: Install CocoaPods
-      #   run: |
-      #     sudo gem install cocoapods --no-document
-      # - name: Pod install
-      #   run: pod install --repo-update
-
-      # If you want SwiftLint, uncomment below (Homebrew is preinstalled on macOS runners)
-      # - name: SwiftLint
-      #   run: |
-      #     brew install swiftlint || true
-      #     swiftlint
-
-      - name: Build & Test (iOS Simulator)
-        shell: bash
+      # Step 2: Configure build directory
+      - name: Configure Build Directory
         run: |
-          set -eo pipefail
-          # Change these to match your project
-          SCHEME="CICDDemoSwiftUI"
-          PROJECT="CICDDemoSwiftUI.xcodeproj"   # or set WORKSPACE="CICDDemoSwiftUI.xcworkspace" and swap flags below
-          DESTINATION="platform=iOS Simulator,name=iPhone 16"
+          echo "DERIVED_DATA_PATH=$RUNNER_TEMP/DerivedData" >> $GITHUB_ENV
 
-          if [ -n "${WORKSPACE:-}" ]; then
-            xcodebuild \
-              -scheme "$SCHEME" \
-              -workspace "$WORKSPACE" \
-              -destination "$DESTINATION" \
-              -enableCodeCoverage YES \
-              test | xcpretty --utf --color
-          else
-            xcodebuild \
-              -scheme "$SCHEME" \
-              -project "$PROJECT" \
-              -destination "$DESTINATION" \
-              -enableCodeCoverage YES \
-              test | xcpretty --utf --color
-          fi
-
-      - name: Save .xcresult
-        if: always()
+      # Step 3: Check Xcode version
+      - name: Check Xcode Version
         run: |
-          mkdir -p artifacts
-          RESULT=$(find ~/Library/Developer/Xcode/DerivedData -name "*.xcresult" -print0 | xargs -0 ls -t | head -n1)
-          if [ -n "$RESULT" ]; then
-            cp -R "$RESULT" artifacts/Tests.xcresult
-          fi
+          xcodebuild -version
+          xcodebuild -showsdks
 
-      - name: Upload artifacts
+      # Step 4: Resolve Swift Package Manager dependencies
+      - name: Resolve SPM Dependencies
+        run: |
+          xcodebuild -resolvePackageDependencies \
+            -project "$PROJECT_PATH" \
+            -scheme "$SCHEME" \
+            -derivedDataPath "$DERIVED_DATA_PATH"
+
+      # Step 5: Build iOS application
+      - name: Build iOS Application
+        run: |
+          xcodebuild build \
+            -project "$PROJECT_PATH" \
+            -scheme "$SCHEME" \
+            -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$DERIVED_DATA_PATH" \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Step 6: Run unit tests
+      - name: Run Unit Tests
+        run: |
+          xcodebuild test \
+            -project "$PROJECT_PATH" \
+            -scheme "$SCHEME" \
+            -destination 'platform=iOS Simulator,name=iPhone 17' \
+            -derivedDataPath "$DERIVED_DATA_PATH" \
+            -resultBundlePath "$RUNNER_TEMP/TestResults.xcresult" \
+            -only-testing:CICDDemoSwiftUITests \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO
+
+      # Step 7: Upload test results
+      - name: Upload Test Results
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xcode-results
-          path: artifacts
+          name: iOS-Test-Results
+          path: ${{ runner.temp }}/TestResults.xcresult
+          if-no-files-found: ignore
+          retention-days: 7
+
 
 # Notes:
 # - Ensure your scheme is shared (Xcode > Product > Scheme > Manage Schemes… > check "Shared").
 # - For macOS apps, change DESTINATION to: platform=macOS,arch=x86_64 and keep simulator flags off.
 # - For workspaces, set WORKSPACE and remove PROJECT, and ensure CocoaPods steps are enabled if you use Pods.
-
