@@ -120,7 +120,8 @@ jobs:
           xcrun xccov view \
             --report \
             --files-for-target "CICDDemoSwiftUI.app" \
-            "$RUNNER_TEMP/UnitTestResults.xcresult"
+            "$RUNNER_TEMP/UnitTestResults.xcresult" \
+            | sed "s|$GITHUB_WORKSPACE/||"
             
 
       # Step 8: Upload Test Results
