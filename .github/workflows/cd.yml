@@ -114,14 +114,14 @@ jobs:
             -parallel-testing-enabled NO \
             -enableCodeCoverage YES \
             CODE_SIGNING_ALLOWED=NO
-         
-     # Generate Code Coverage
-     - name: Generate App Coverage Report
-       run: |
-         xcrun xccov view \
-           --report \
-           --files-for-target "CICDDemoSwiftUI.app" \
-           "$RUNNER_TEMP/UnitTestResults.xcresult"
+        
+      - name: Generate App Coverage Report
+        run: |
+          xcrun xccov view \
+            --report \
+            --files-for-target "CICDDemoSwiftUI.app" \
+            "$RUNNER_TEMP/UnitTestResults.xcresult"
+            
 
       # Step 8: Upload Test Results
       - name: Upload Test Results
